@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StockSense — Products &amp; Inventory</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body data-page="products">
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo" aria-hidden="true">SS</div>
+        <div>
+          <div class="brand-name">StockSense</div>
+          <div class="brand-sub">Smart Retail Inventory</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Primary Navigation">
+        <a href="index.html" class="nav-link">
+          <span class="nav-icon" aria-hidden="true">&#9635;</span>
+          <span>Dashboard</span>
+        </a>
+        <a href="products.html" class="nav-link active">
+          <span class="nav-icon" aria-hidden="true">&#9776;</span>
+          <span>Products &amp; Stock</span>
+        </a>
+        <a href="sales.html" class="nav-link">
+          <span class="nav-icon" aria-hidden="true">&#8645;</span>
+          <span>Record Sales</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="connection-card" id="connectionCard">
+          <span class="status-dot" id="connectionDot"></span>
+          <div>
+            <div class="connection-title" id="connectionTitle">Connecting...</div>
+            <div class="connection-sub" id="connectionSub">Checking Java backend</div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm btn-full" id="resetDemoBtn" hidden>
+          Reset Sample Data
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="menu-toggle" id="menuToggle" aria-label="Toggle navigation">
+            &#9776;
+          </button>
+          <div>
+            <h1 class="page-title">Products &amp; Stock Management</h1>
+            <p class="page-subtitle">Add new products, monitor thresholds, and restock inventory</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button type="button" class="btn btn-secondary" id="downloadReportBtn">
+            <span aria-hidden="true">&#8681;</span> Export Weekly CSV
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <div class="info-banner" id="modeBanner" hidden>
+          <div>
+            <strong>Preview Mode Active:</strong> Java backend server was not detected at
+            <code id="apiOriginText"></code>. Product additions &amp; restocks are saved locally in preview mode.
+          </div>
+          <button type="button" class="btn btn-sm btn-secondary" id="retryLiveBtn">Retry Backend</button>
+        </div>
+
+        <div class="two-col-layout">
+          <!-- Add Product Form Card -->
+          <section class="card form-card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Add New Product</h2>
+                <p class="card-subtitle">Register an item and its stock thresholds</p>
+              </div>
+            </div>
+
+            <form id="addProductForm" class="stack-form">
+              <div class="form-group">
+                <label for="productName">Product Name *</label>
+                <input type="text" id="productName" required placeholder="e.g. Organic Whole Milk 1L" />
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="productSku">SKU / Code *</label>
+                  <input type="text" id="productSku" required placeholder="e.g. DRY-101" />
+                </div>
+                <div class="form-group">
+                  <label for="productCategory">Category *</label>
+                  <input type="text" id="productCategory" list="categorySuggestions" required placeholder="e.g. Dairy" />
+                  <datalist id="categorySuggestions">
+                    <option value="Dairy"></option>
+                    <option value="Bakery"></option>
+                    <option value="Beverages"></option>
+                    <option value="Grains &amp; Staples"></option>
+                    <option value="Snacks"></option>
+                    <option value="Household"></option>
+                  </datalist>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="productPrice">Selling Price (₹) *</label>
+                  <input type="number" id="productPrice" min="0.01" step="0.01" required placeholder="0.00" />
+                </div>
+                <div class="form-group">
+                  <label for="productStock">Initial Stock (Units) *</label>
+                  <input type="number" id="productStock" min="0" step="1" required placeholder="0" />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="productReorder">Reorder Point (Min) *</label>
+                  <input type="number" id="productReorder" min="1" step="1" required placeholder="e.g. 20" />
+                </div>
+                <div class="form-group">
+                  <label for="productMaxStock">Max Capacity (Overstock) *</label>
+                  <input type="number" id="productMaxStock" min="1" step="1" required placeholder="e.g. 120" />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="productLeadTime">Lead Time (Days)</label>
+                  <input type="number" id="productLeadTime" min="1" step="1" value="3" placeholder="e.g. 3" />
+                </div>
+                <div class="form-group">
+                  <label for="productSupplier">Supplier</label>
+                  <select id="productSupplier" class="input-select">
+                    <option value="">-- Select Supplier (Optional) --</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button type="reset" class="btn btn-secondary">Clear</button>
+                <button type="submit" class="btn btn-primary" id="saveProductBtn">Add Product</button>
+              </div>
+            </form>
+          </section>
+
+          <!-- Products Table Card -->
+          <section class="card table-card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Catalog &amp; Live Stock Status</h2>
+                <p class="card-subtitle" id="productsCountLabel">Showing 0 products</p>
+              </div>
+
+              <div class="filter-bar">
+                <input
+                  type="search"
+                  id="productSearchInput"
+                  class="input-search"
+                  placeholder="Search name, SKU, supplier..."
+                  aria-label="Search products"
+                />
+                <select id="productCategoryFilter" class="input-select" aria-label="Filter by category">
+                  <option value="all">All Categories</option>
+                </select>
+                <select id="productStatusFilter" class="input-select" aria-label="Filter by stock status">
+                  <option value="all">All Statuses</option>
+                  <option value="RED">Critical (Red)</option>
+                  <option value="YELLOW">Warning (Yellow)</option>
+                  <option value="GREEN">Healthy (Green)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Product / SKU</th>
+                    <th>Category</th>
+                    <th>Price</th>
+                    <th>Stock Level</th>
+                    <th>Reorder / Max</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="productsTableBody">
+                  <tr>
+                    <td colspan="7" class="empty-cell">Loading products...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Quick Restock Modal -->
+  <div class="modal-backdrop" id="restockModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="restockModalTitle">
+      <div class="modal-header">
+        <h3 id="restockModalTitle">Add Stock</h3>
+        <button type="button" class="modal-close" id="closeRestockModal" aria-label="Close">&times;</button>
+      </div>
+      <form id="restockForm">
+        <input type="hidden" id="restockProductId" />
+        <div class="modal-body">
+          <p class="modal-product-name" id="restockProductName"></p>
+          <p class="modal-stock-info" id="restockCurrentInfo"></p>
+          <div class="form-group">
+            <label for="restockQtyInput">Units to Add</label>
+            <input type="number" id="restockQtyInput" min="1" step="1" required placeholder="e.g. 25" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancelRestockBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Confirm Restock</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="js/script.js"></script>
+</body>
+</html>

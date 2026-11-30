@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StockSense — Record Daily Sales</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body data-page="sales">
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo" aria-hidden="true">SS</div>
+        <div>
+          <div class="brand-name">StockSense</div>
+          <div class="brand-sub">Smart Retail Inventory</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Primary Navigation">
+        <a href="index.html" class="nav-link">
+          <span class="nav-icon" aria-hidden="true">&#9635;</span>
+          <span>Dashboard</span>
+        </a>
+        <a href="products.html" class="nav-link">
+          <span class="nav-icon" aria-hidden="true">&#9776;</span>
+          <span>Products &amp; Stock</span>
+        </a>
+        <a href="sales.html" class="nav-link active">
+          <span class="nav-icon" aria-hidden="true">&#8645;</span>
+          <span>Record Sales</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="connection-card" id="connectionCard">
+          <span class="status-dot" id="connectionDot"></span>
+          <div>
+            <div class="connection-title" id="connectionTitle">Connecting...</div>
+            <div class="connection-sub" id="connectionSub">Checking Java backend</div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm btn-full" id="resetDemoBtn" hidden>
+          Reset Sample Data
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="menu-toggle" id="menuToggle" aria-label="Toggle navigation">
+            &#9776;
+          </button>
+          <div>
+            <h1 class="page-title">Daily Sales &amp; Stock Deduction</h1>
+            <p class="page-subtitle">Record customer sales and automatically update inventory &amp; forecasts</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button type="button" class="btn btn-secondary" id="downloadReportBtn">
+            <span aria-hidden="true">&#8681;</span> Export Weekly CSV
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <div class="info-banner" id="modeBanner" hidden>
+          <div>
+            <strong>Preview Mode Active:</strong> Java backend server was not detected at
+            <code id="apiOriginText"></code>. Sales recorded here update preview inventory &amp; alerts locally.
+          </div>
+          <button type="button" class="btn btn-sm btn-secondary" id="retryLiveBtn">Retry Backend</button>
+        </div>
+
+        <!-- Sales KPIs -->
+        <section class="kpi-grid kpi-grid-4" aria-label="Sales Summary">
+          <article class="kpi-card">
+            <div class="kpi-header">
+              <span class="kpi-label">Today's Units Sold</span>
+            </div>
+            <div class="kpi-value" id="salesTodayUnits">--</div>
+            <div class="kpi-meta" id="salesTodayOrders">-- transactions today</div>
+          </article>
+
+          <article class="kpi-card kpi-green">
+            <div class="kpi-header">
+              <span class="kpi-label">Today's Revenue</span>
+              <span class="status-pill status-green">Live</span>
+            </div>
+            <div class="kpi-value" id="salesTodayRevenue">₹--</div>
+            <div class="kpi-meta">Gross sales recorded today</div>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-header">
+              <span class="kpi-label">7-Day Total Units</span>
+            </div>
+            <div class="kpi-value" id="salesWeekUnits">--</div>
+            <div class="kpi-meta" id="salesWeekRevenue">₹-- weekly revenue</div>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-header">
+              <span class="kpi-label">Top Selling Item</span>
+            </div>
+            <div class="kpi-value kpi-value-sm" id="salesTopProduct">--</div>
+            <div class="kpi-meta" id="salesTopProductQty">-- units this week</div>
+          </article>
+        </section>
+
+        <div class="two-col-layout">
+          <!-- Record Sale Form -->
+          <section class="card form-card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Record New Sale</h2>
+                <p class="card-subtitle">Deducts units and checks reorder thresholds</p>
+              </div>
+            </div>
+
+            <form id="recordSaleForm" class="stack-form">
+              <div class="form-group">
+                <label for="saleProductSelect">Select Product *</label>
+                <select id="saleProductSelect" class="input-select" required>
+                  <option value="">-- Choose a product --</option>
+                </select>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="saleQuantity">Quantity Sold *</label>
+                  <input type="number" id="saleQuantity" min="1" step="1" required value="1" />
+                </div>
+                <div class="form-group">
+                  <label for="saleDate">Sale Date *</label>
+                  <input type="date" id="saleDate" required />
+                </div>
+              </div>
+
+              <!-- Live Stock Impact Preview -->
+              <div class="sale-preview-box" id="salePreviewBox">
+                <div class="preview-row">
+                  <span>Unit Price</span>
+                  <strong id="previewUnitPrice">₹0.00</strong>
+                </div>
+                <div class="preview-row">
+                  <span>Sale Total</span>
+                  <strong id="previewTotalAmount">₹0.00</strong>
+                </div>
+                <div class="preview-row">
+                  <span>Remaining Stock After Sale</span>
+                  <span id="previewRemainingStock">--</span>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="saleNote">Notes (Optional)</label>
+                <input type="text" id="saleNote" placeholder="e.g. Walk-in counter sale / Invoice #204" />
+              </div>
+
+              <div class="form-actions">
+                <button type="reset" class="btn btn-secondary" id="resetSaleFormBtn">Reset</button>
+                <button type="submit" class="btn btn-primary" id="submitSaleBtn">Record Sale</button>
+              </div>
+            </form>
+          </section>
+
+          <!-- Daily Sales Chart + Recent Log -->
+          <div class="stack-col">
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Daily Units Sold (Last 7 Days)</h2>
+                  <p class="card-subtitle">Visual summary of recent store demand</p>
+                </div>
+              </div>
+              <div class="canvas-wrap">
+                <canvas id="salesBarChart" height="210"></canvas>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Recent Sales Log</h2>
+                  <p class="card-subtitle" id="salesLogCountLabel">Showing latest transactions</p>
+                </div>
+                <div class="filter-bar">
+                  <input
+                    type="search"
+                    id="salesSearchInput"
+                    class="input-search"
+                    placeholder="Filter by product or note..."
+                    aria-label="Search sales"
+                  />
+                </div>
+              </div>
+
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Product</th>
+                      <th>Qty</th>
+                      <th>Unit Price</th>
+                      <th>Total</th>
+                      <th>Note</th>
+                    </tr>
+                  </thead>
+                  <tbody id="salesTableBody">
+                    <tr>
+                      <td colspan="6" class="empty-cell">Loading sales history...</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="js/script.js"></script>
+</body>
+</html>
