@@ -14,12 +14,15 @@ import java.nio.charset.StandardCharsets;
 public class SalesController implements HttpHandler {
     private InventoryService inventoryService = new InventoryService();
     private Gson gson = new Gson();
-
-    @Override
+    
+@Override
     public void handle(HttpExchange exchange) throws IOException {
         exchange.getResponseHeaders().add("Content-Type", "application/json");
 
-        if ("POST".equalsIgnoreCase(exchange.getRequestMethod())) {
+        if ("GET".equalsIgnoreCase(exchange.getRequestMethod())) {
+            String json = gson.toJson(new dao.SaleDAO().getAllSales());
+            sendResponse(exchange, 200, json);
+        } else if ("POST".equalsIgnoreCase(exchange.getRequestMethod())) {
             InputStreamReader reader = new InputStreamReader(exchange.getRequestBody(), StandardCharsets.UTF_8);
             Sale sale = gson.fromJson(reader, Sale.class);
 
