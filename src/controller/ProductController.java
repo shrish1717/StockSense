@@ -36,9 +36,31 @@ public class ProductController implements HttpHandler {
             } else {
                 sendResponse(exchange, 400, "{\"status\":\"error\",\"message\":\"Invalid product data\"}");
             }
+        } else if ("DELETE".equalsIgnoreCase(method)) {
+            int productId = extractProductId(exchange);
+            if (productId > 0 && productDAO.deleteProduct(productId)) {
+                sendResponse(exchange, 200, "{\"status\":\"success\",\"message\":\"Product deleted\"}");
+            } else {
+                sendResponse(exchange, 400, "{\"status\":\"error\",\"message\":\"Failed to delete product\"}");
+            }
         } else {
             sendResponse(exchange, 405, "{\"status\":\"error\",\"message\":\"Method not allowed\"}");
         }
+    }
+
+    private int extractProductId(HttpExchange exchange) {
+        try {
+            String query = exchange.getRequestURI().getQuery(); // e.g., id=5
+            if (query != null && query.contains("id=")) {
+                return Integer.parseInt(query.split("id=")[1].split("&")[0]);
+            }
+            String path = exchange.getRequestURI().getPath();   // e.g., /api/products/5
+            if (path != null && path.matches(".*/api/products/\\d+")) {
+                return Integer.parseInt(path.substring(path.lastIndexOf('/') + 1));
+            }
+        } catch (NumberFormatException ignored) {
+        }
+        return -1;
     }
 
     private void sendResponse(HttpExchange exchange, int statusCode, String response) throws IOException {

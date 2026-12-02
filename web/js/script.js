@@ -64,6 +64,9 @@
     const forecast7d = Number(raw.forecast7d ?? raw.weeklyForecast ?? raw.predictedDemand ?? 0);
     const status = raw.status ? String(raw.status).toUpperCase() : computeStockStatus(stock, reorderPoint, maxStock);
 
+    const supplierId = raw.supplierId ?? raw.supplier?.id ?? null;
+    const matchedSupplier = state.suppliers.find((s) => String(s.id ?? s.supplierId) === String(supplierId));
+
     return {
       id,
       sku: raw.sku || `SKU-${id}`,
@@ -73,8 +76,8 @@
       stock,
       reorderPoint,
       maxStock,
-      supplierId: raw.supplierId ?? raw.supplier?.id ?? null,
-      supplierName: raw.supplierName || raw.supplier?.name || "Local Supplier",
+      supplierId,
+      supplierName: raw.supplierName || raw.supplier?.name || matchedSupplier?.name || "Local Supplier",
       forecast7d,
       status
     };
@@ -416,7 +419,8 @@
     }
     if (banner) {
       banner.hidden = mode === "live";
-    }
+      banner.style.display = mode === "live" ? "none" : "flex";
+    } 
     if (originText) {
       originText.textContent = API_BASE || window.location.origin || "http://localhost:8080";
     }
@@ -447,12 +451,12 @@
 
       const rawAlerts = Array.isArray(dashboardPayload?.alerts) ? dashboardPayload.alerts : [];
 
+      state.suppliers = Array.isArray(suppliersPayload)
+     ? suppliersPayload
+     : suppliersPayload?.suppliers || dashboardPayload?.suppliers || [];
       state.products = rawProducts.map(normalizeProduct);
       state.sales = rawSales.map(normalizeSale);
       state.alerts = rawAlerts.map(normalizeAlert);
-      state.suppliers = Array.isArray(suppliersPayload)
-        ? suppliersPayload
-        : suppliersPayload?.suppliers || dashboardPayload?.suppliers || [];
       state.dashboardData = dashboardPayload;
       state.chartSeries = Array.isArray(dashboardPayload?.demandChart)
         ? dashboardPayload.demandChart
@@ -478,11 +482,13 @@
     if (state.mode === "live") {
       // Send fields matching StockSense model.Product (price, currentStock, minStock, leadTimeDays, supplierId)
       const backendPayload = {
+        sku: payload.sku,
         name: payload.name,
         category: payload.category,
         price: Number(payload.unitPrice),
         currentStock: Number(payload.stock),
         minStock: Number(payload.reorderPoint),
+        maxStock: Number(payload.maxStock || 100),
         leadTimeDays: Number(payload.leadTimeDays || 3),
         supplierId: Number(payload.supplierId || 1)
       };

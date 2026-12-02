@@ -17,7 +17,21 @@ public class Main {
         // API Routes
         server.createContext("/api/products", new ProductController());
         server.createContext("/api/sales", new SalesController());
-        // Member 4 will plug in: server.createContext("/api/dashboard", new DashboardController());
+
+       
+        server.createContext("/api/suppliers", exchange -> {
+            if ("GET".equalsIgnoreCase(exchange.getRequestMethod())) {
+                String json = new com.google.gson.Gson().toJson(new dao.SupplierDAO().getAllSuppliers());
+                exchange.getResponseHeaders().set("Content-Type", "application/json");
+                byte[] bytes = json.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                exchange.sendResponseHeaders(200, bytes.length);
+                exchange.getResponseBody().write(bytes);
+            } else {
+                exchange.sendResponseHeaders(405, -1);
+            }
+            exchange.close();
+        });
+        server.createContext("/api/dashboard", new controller.DashboardController());
 
         // Static Website Files (serves index.html, products.html, sales.html, css/, js/)
         server.createContext("/", new StaticFileHandler());
